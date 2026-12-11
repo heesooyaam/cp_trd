@@ -5,9 +5,6 @@
 	\kactlimport{IntervalCover.h}
 	\kactlimport{ConstantIntervals.h}
 
-\section{Тернарный поиск / золотое сечение}
-	\kactlimport{GoldenSectionSearch.h}
-
 \section{Другие алгоритмы}
 	\kactlimport{FastKnapsack.h}
 
@@ -76,10 +73,11 @@ for (int b = 0; b < k; ++b)
             d[s] += d[s ^ (1 << b)];
 \end{lstlisting}
 \end{itemize}
-	\import{pragmas.tex}
 	\kactlimport{FastMod.h}
 	\kactlimport{BumpAllocator.h}
 	\kactlimport{SmallPtr.h}
 	\kactlimport{BumpAllocatorSTL.h}
 	% \kactlimport{Unrolling.h}
 	\kactlimport{SIMD.h}
+
+\import{pragmas.tex}

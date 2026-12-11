@@ -1,66 +1,62 @@
-\subsection{Прагмы GCC: битсеты и циклы}
-\begingroup
-\footnotesize
-\let\latintexttt\texttt
-\renewcommand{\texttt}[1]{{\fontencoding{T1}\selectfont\latintexttt{#1}}}
-\begin{otherlanguage}{russian}
-Для GCC на x86 с поддержкой AVX2 и POPCNT можно проверить
-такой набор \textbf{в самом начале файла, до include}:
+\subsection{Прагмы GCC: что копировать и куда}
+\textbf{Место вставки для всего решения: первые строки файла, ДО всех
+\#include, макросов и функций.} Ниже выбрать нужный блок; не вставлять
+его внутрь main. Это памятка для GNU C++ на x86/x86-64.
+\par\textbf{1. Много count() у bitset или popcount у чисел.}
+Разрешает аппаратный подсчёт единиц. Первый вариант для проверки:
 \begin{lstlisting}
-#pragma GCC optimize("O3,unroll-loops")
+#pragma GCC target("popcnt")
+#include <bits/stdc++.h>
+\end{lstlisting}
+\textbf{2. Длинные битсеты: AND/OR/XOR, затем count().}
+Готовый общий набор; AVX2 может ускорить циклы по 64-битным блокам:
+\begin{lstlisting}
+#pragma GCC optimize("O3")
 #pragma GCC target("avx2,popcnt")
 #include <bits/stdc++.h>
 \end{lstlisting}
-Это четыре опции в двух строках, а не универсальное ускорение.
-\begin{itemize}[nosep,leftmargin=*]
-\item \texttt{popcnt}: аппаратный подсчёт единиц, полезен для
-\texttt{bitset::count()} и \texttt{\_\_builtin\_popcountll}.
-\item \texttt{avx2}: разрешает 256-битные SIMD-инструкции.
-Может ускорить массовые AND/OR/XOR; сам по себе не добавляет
-векторную инструкцию popcount.
-\item \texttt{O3}: более агрессивная оптимизация циклов и
-векторизация. Современный GCC умеет векторизовать и при O2.
-\item \texttt{unroll-loops}: разворачивание циклов; уменьшает
-накладные расходы, но увеличивает код и иногда замедляет.
-\end{itemize}
-Начать можно с одного \texttt{target("popcnt")}, затем сравнить
-полный набор на максимальном тесте.
-\texttt{bmi,bmi2,lzcnt} добавляют отдельные битовые инструкции;
-для обычного bitset не обязательны.
-\texttt{fma} относится к совмещённому умножению и сложению, не к битсетам.
-
-\textbf{Ограничения.}
-Неподдерживаемый target может дать Illegal instruction на судье;
-наличие инструкции на своём ПК этого не исключает.
-Не включать \texttt{Ofast}/\texttt{fast-math} автоматически:
-они ослабляют правила вещественной арифметики, включая
-NaN/Inf и порядок вычислений. Для геометрии особенно опасно.
-\texttt{O3} не включает \texttt{fast-math}.
-Проверять предупреждения \texttt{-Wall -Wextra -Wpragmas}.
-
-Для отдельного участка:
+O3 усиливает оптимизации, avx2 разрешает SIMD, popcnt ускоряет подсчёт
+единиц. Сам AVX2 не содержит векторный popcount. Этот блок подходит и
+для нашего ArrayBitset, но ускорение конкретных методов надо измерять.
+\par\textbf{3. Битсетов нет, тормозят вычислительные циклы.}
+Сначала попробовать только O3. Отдельным экспериментом добавить
+разворачивание циклов (оно иногда замедляет и увеличивает код):
+\begin{lstlisting}
+#pragma GCC optimize("O3,unroll-loops")
+#include <bits/stdc++.h>
+\end{lstlisting}
+\textbf{4. Настройки только для своей функции.}
+Заголовки уже подключены; обрамить именно определение функции.
+Для std::bitset::count() предпочтителен блок 1 или 2 до include.
 \begin{lstlisting}
 #pragma GCC push_options
 #pragma GCC optimize("O3")
 #pragma GCC target("popcnt")
-// определения выбранных функций
+int count_words(const vector<uint64_t> &a) {
+    int ans = 0;
+    for (uint64_t x : a) {
+        ans += __builtin_popcountll(x);
+    }
+    return ans;
+}
 #pragma GCC pop_options
 \end{lstlisting}
-Для одного цикла: \texttt{\#pragma GCC unroll 4} перед ним.
-\texttt{\#pragma GCC ivdep} обещает отсутствие зависимостей,
-мешающих SIMD; нельзя ставить на произвольный DP-цикл.
-
-Не переносить старые хаки, переопределяющие
-\texttt{\_\_cplusplus} или \texttt{unsigned}, ради 64-битного
-bitset. Размер блока зависит от ABI и библиотеки. При необходимости
-контролировать его явно через \texttt{vector<uint64\_t>}.
-Для битсетов \texttt{\& | \^{} << >>} работают блоками, а
-\texttt{operator[]} в цикле перебирает отдельные биты.
-{\scriptsize Источники:
-\href{https://codeforces.com/blog/entry/129283}{CF: прагмы GCC},
-\href{https://codeforces.com/blog/entry/77480}{CF: bitset},
-\href{https://gcc.gnu.org/onlinedocs/gcc/Function-Specific-Option-Pragmas.html}{документация GCC}.
-Подробнее: \texttt{doc/pragmas.md}.}
-
-\end{otherlanguage}
-\endgroup
+push сохраняет настройки, pop восстанавливает. Между ними можно
+разместить несколько своих функций. Это не проверка CPU при запуске.
+\par\textbf{5. Развернуть только один цикл.} Поставить прямо перед for:
+\begin{lstlisting}
+#pragma GCC unroll 4
+for (int i = 0; i < n; ++i) {
+    a[i] += b[i];
+}
+\end{lstlisting}
+\textbf{Перед отправкой.} target применять, только если процессор судьи
+поддерживает указанные инструкции; иначе возможен Illegal instruction.
+Свой компьютер этого не подтверждает. O3 и unroll не гарантируют выигрыш:
+сравнить время и ответы на одинаковых максимальных тестах.
+\textbf{Не добавлять наугад:} Ofast/fast-math меняют правила вещественной
+арифметики (опасно для геометрии); arch=native выбирает CPU компиляции;
+ivdep обещает отсутствие мешающих SIMD зависимостей между итерациями
+(нельзя механически ставить в ДП). bmi/bmi2/lzcnt/fma не обязательны для
+битсетов. Писать ровно GCC, optimize, target; включить
+-Wall -Wextra -Wpragmas. Источники и подробности: doc/pragmas.md.
