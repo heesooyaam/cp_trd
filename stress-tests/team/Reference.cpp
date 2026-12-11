@@ -34,7 +34,10 @@ using pii = pair<int,int>;
 mt19937_64 gen(20261105);
 int rnd(int n) { return int(gen() % uint64_t(n)); }
 template<uint32_t M> void test_mint() {
-    using T = LazyMontgomeryModInt<M>;
+    using T = Montgomery<M>;
+    static_assert(is_same_v<T, LazyMontgomeryModInt<M>>);
+    static_assert(T{}.a % M == 0);
+    assert(T{}.get() == 0 && T(0).pow(0).get() == 1);
     auto norm = [](ll x) { return (x % M + M) % M; };
     for (ll x : {LLONG_MIN, LLONG_MAX, -1LL, 0LL, 1LL})
         assert(T(x).get() == norm(x));
@@ -47,6 +50,8 @@ template<uint32_t M> void test_mint() {
         assert((u*v).get() == x*y%M);
         assert((-u).get() == (M-x)%M);
         assert((u == v) == (x == y));
+        assert((u != v) == (x != y));
+        assert((u == x) && (x == u) && !(x != u));
         if (gcd(y,ll(M)) == 1) assert(((u/v)*v) == u);
         int k = rnd(40);
         ll expected = 1;
@@ -62,7 +67,7 @@ template<uint32_t M> void test_mint() {
 }
 void math_tests() {
     test_mint<998244353>(); test_mint<1000000007>();
-    test_mint<15>(); test_mint<1073741823>();
+    test_mint<3>(); test_mint<15>(); test_mint<1073741823>();
     for (int it=0;it<100000;++it) {
         uint64_t a=gen(), b=gen();
         assert(binary_gcd(a,b) == gcd(a,b));

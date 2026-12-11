@@ -13,6 +13,7 @@
 #include "../../content/data-structures/HashMap.h"
 #include "../../content/data-structures/PersistentSegmentTree.h"
 #include "../../content/math/RomanNumerals.h"
+#include "../../content/number-theory/FastMint.h"
 #include "../../content/graph/Prufer.h"
 
 static_assert(is_same_v<ll, int64_t>);
@@ -36,6 +37,20 @@ static_assert(sizeof(int) == 8);
 
 int32_t main() {
     ordered_examples();
+    static_assert(sizeof(mint) == sizeof(uint32_t));
+    static_assert(mint{}.a % mint::get_mod() == 0);
+    ll raw = numeric_limits<ll>::min();
+    mint ma = raw, mb = numeric_limits<ll>::max();
+    assert(ma.get() == (raw % mint::get_mod() +
+                        mint::get_mod()) % mint::get_mod());
+    assert((ma + mb) == -1 && (ma + mb) != 0);
+    assert((ma / mb) * mb == ma);
+    istringstream input("-998244354");
+    input >> raw;
+    mint read = raw;
+    ostringstream output;
+    output << read.get();
+    assert(output.str() == "998244352");
     int large = int(1) << 40;
     ordered_set<int> s;
     s.insert(large);
