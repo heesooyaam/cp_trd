@@ -1,16 +1,14 @@
 /**
  * Author: chilli
  * License: CC0
- * Description: z[i] — длина общего префикса s и s[i..]; z[0]=0. Для abacaba: 0010301.
+ * Description: z[i] = LCP(s,s[i..]); z[0]=0. Время O(n).
 
- * Time: O(n)
  * Status: stress-tested
  */
 #pragma once
 
 vector<int> Z(const string &S) {
-    vector<int> z(sz(S));
-    int l = -1, r = -1;
+    vector<int> z(sz(S)); int l = -1, r = -1;
     for (int i = 1; i < (sz(S)); ++i) {
         z[i] = i >= r ? 0 : min(r - i, z[i - l]);
         while (i + z[i] < sz(S) && S[i + z[i]] == S[z[i]])
